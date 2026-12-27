@@ -23,6 +23,8 @@ import {
   Languages,
   ChevronLeft,
   Car,
+  Zap,
+  ShoppingCart,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useEffect, useState } from "react"
@@ -125,6 +127,8 @@ export function Sidebar() {
       label: t("nav.production"),
       items: [
         { href: "/projects", icon: FolderKanban, label: t("nav.projects") },
+        { href: "/laser", icon: Zap, label: "Tăiere laser" },
+        { href: "/orders", icon: ShoppingCart, label: "Cereri comandă" },
         { href: "/production/step-definitions", icon: ListChecks, label: "Pași producție", show: isAdmin || isEngineer },
       ],
     },

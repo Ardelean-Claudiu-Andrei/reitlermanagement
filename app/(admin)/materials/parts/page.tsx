@@ -84,6 +84,8 @@ const EMPTY_PART: Omit<Part, "id" | "createdAt" | "updatedAt"> = {
   physicalLocation: "",
   drawingLocation: "",
   requiresLaserCutting: false,
+  material: "",
+  thickness: null as number | null,
   weldingDrawingLocation: "",
   bendingDrawingLocation: "",
   cadLocation: "",
@@ -206,6 +208,8 @@ export default function PartsPage() {
       physicalLocation: part.physicalLocation || "",
       drawingLocation: part.drawingLocation || "",
       requiresLaserCutting: part.requiresLaserCutting || false,
+      material: part.material || "",
+      thickness: part.thickness ?? null,
       weldingDrawingLocation: part.weldingDrawingLocation || "",
       bendingDrawingLocation: part.bendingDrawingLocation || "",
       cadLocation: part.cadLocation || "",
@@ -601,6 +605,35 @@ export default function PartsPage() {
                   </Badge>
                 )}
               </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="partMaterial">Material</Label>
+                  <Input
+                    id="partMaterial"
+                    list="part-materials"
+                    value={form.material}
+                    onChange={(e) => setField("material", e.target.value)}
+                    placeholder="ex: DC01, Inox 304, Aluminiu"
+                  />
+                  <datalist id="part-materials">
+                    {[...new Set(parts.map((p) => p.material).filter(Boolean))].map((m) => (
+                      <option key={m} value={m} />
+                    ))}
+                  </datalist>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="partThickness">Grosime tablă (mm)</Label>
+                  <Input
+                    id="partThickness"
+                    type="number"
+                    min={0}
+                    step="0.1"
+                    value={form.thickness ?? ""}
+                    onChange={(e) => setField("thickness", e.target.value === "" ? null : Number(e.target.value))}
+                  />
+                </div>
+              </div>
+              <p className="-mt-2 text-xs text-muted-foreground">Folosite în pagina Tăiere laser ca să grupezi piesele pe aceeași tablă.</p>
               <div className="space-y-2">
                 <Label>Locație desen laser</Label>
                 <Input
@@ -831,6 +864,10 @@ export default function PartsPage() {
                   <div>
                     <p className="text-xs text-muted-foreground mb-0.5">Debitare laser</p>
                     <p>{viewPart.requiresLaserCutting ? "Da" : "Nu"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-0.5">Material / grosime</p>
+                    <p>{[viewPart.material, viewPart.thickness != null ? `${viewPart.thickness} mm` : ""].filter(Boolean).join(" · ") || "—"}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground mb-0.5">Categorie</p>

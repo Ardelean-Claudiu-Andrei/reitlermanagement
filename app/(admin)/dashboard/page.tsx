@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/status-badge"
-import { FileText, Building2, FolderKanban, CheckCircle2, Clock, AlertTriangle, ShieldAlert, FileDown, BarChart3, Car as CarIcon } from "lucide-react"
+import { FileText, Building2, FolderKanban, CheckCircle2, Clock, AlertTriangle, ShieldAlert, FileDown, BarChart3, Car as CarIcon, ShoppingCart } from "lucide-react"
 import Link from "next/link"
 import {
   Table,
@@ -23,6 +23,7 @@ import { canViewReports } from "@/lib/permissions"
 import type { AppRole } from "@/lib/permissions"
 import { toast } from "sonner"
 import { carsApi, carAlerts, describeAlert, type Car } from "@/lib/cars"
+import { ordersApi } from "@/lib/workshop"
 
 export default function DashboardPage() {
   const { quotes, projects, companies, updateProject } = useAppData()
@@ -36,6 +37,17 @@ export default function DashboardPage() {
   const REPORTS_PER_PAGE = 5
 
   const [cars, setCars] = useState<Car[]>([])
+  const [pendingOrders, setPendingOrders] = useState(0)
+  const role = (getCurrentUser()?.role ?? "employee") as AppRole
+  const isManager = role === "admin" || role === "engineer"
+
+  useEffect(() => {
+    if (!isManager) return
+    ordersApi
+      .list()
+      .then((list) => setPendingOrders(list.filter((o) => o.status === "pending").length))
+      .catch(console.error)
+  }, [isManager])
 
   useEffect(() => {
     if (!isAdmin) return
@@ -289,6 +301,16 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {pendingOrders > 0 && (
+        <Link
+          href="/orders"
+          className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-800 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-200 dark:hover:bg-blue-950/50"
+        >
+          <ShoppingCart className="h-4 w-4" />
+          {pendingOrders === 1 ? "O cerere de comandă așteaptă" : `${pendingOrders} cereri de comandă așteaptă`} răspuns
+        </Link>
       )}
 
       {carAlertRows.length > 0 && (

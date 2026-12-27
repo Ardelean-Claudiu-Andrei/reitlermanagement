@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/status-badge"
-import { FileText, Building2, FolderKanban, CheckCircle2, Clock, AlertTriangle, ShieldAlert, FileDown, BarChart3 } from "lucide-react"
+import { FileText, Building2, FolderKanban, CheckCircle2, Clock, AlertTriangle, ShieldAlert, FileDown, BarChart3, Car as CarIcon } from "lucide-react"
 import Link from "next/link"
 import {
   Table,
@@ -22,6 +22,7 @@ import { getCurrentUser, reportsApi, type WeeklyReportSummary } from "@/lib/api"
 import { canViewReports } from "@/lib/permissions"
 import type { AppRole } from "@/lib/permissions"
 import { toast } from "sonner"
+import { carsApi, carAlerts, describeAlert, type Car } from "@/lib/cars"
 
 export default function DashboardPage() {
   const { quotes, projects, companies, updateProject } = useAppData()
@@ -34,8 +35,11 @@ export default function DashboardPage() {
   const [reportsSearch, setReportsSearch] = useState("")
   const REPORTS_PER_PAGE = 5
 
+  const [cars, setCars] = useState<Car[]>([])
+
   useEffect(() => {
     if (!isAdmin) return
+    carsApi.list().then(setCars).catch(console.error)
     reportsApi.listWeekly().then((res) => setWeeklyReports(res.weeks)).catch(console.error)
   }, [isAdmin])
 
@@ -139,6 +143,11 @@ export default function DashboardPage() {
       return [{ project: p, expiry, daysUntil, company }]
     })
     .sort((a, b) => a.daysUntil - b.daysUntil)
+
+  const carAlertRows = cars
+    .map((car) => ({ car, alerts: carAlerts(car) }))
+    .filter((r) => r.alerts.length > 0)
+    .sort((a, b) => Math.min(...a.alerts.map((x) => x.daysLeft ?? 999)) - Math.min(...b.alerts.map((x) => x.daysLeft ?? 999)))
 
   function getRelativeTime(isoDate: string): string {
     const diffDays = Math.floor((Date.now() - new Date(isoDate).getTime()) / 86400000)
@@ -278,6 +287,54 @@ export default function DashboardPage() {
                 </Link>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {carAlertRows.length > 0 && (
+        <Card className="border-amber-200 dark:border-amber-900">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="flex items-center gap-2 text-base text-amber-800 dark:text-amber-200">
+              <CarIcon className="h-4 w-4" />
+              Mașini — atenționări ({carAlertRows.length})
+            </CardTitle>
+            <Link href="/cars" className="text-xs text-muted-foreground hover:underline">Vezi toate</Link>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Mașină</TableHead>
+                  <TableHead>Ce trebuie rezolvat</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {carAlertRows.map(({ car, alerts }) => (
+                  <TableRow key={car.id}>
+                    <TableCell className="align-top">
+                      <Link href="/cars" className="font-mono text-sm font-medium hover:underline">{car.plateNumber}</Link>
+                      <p className="text-xs text-muted-foreground">{[car.brand, car.model].filter(Boolean).join(" ")}</p>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1">
+                        {alerts.map((a) => (
+                          <span
+                            key={a.label}
+                            className={
+                              a.kind === "expired"
+                                ? "rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800 dark:bg-red-900/40 dark:text-red-200"
+                                : "rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                            }
+                          >
+                            {describeAlert(a)}
+                          </span>
+                        ))}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </CardContent>
         </Card>
       )}

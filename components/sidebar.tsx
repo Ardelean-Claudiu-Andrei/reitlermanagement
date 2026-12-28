@@ -22,6 +22,9 @@ import {
   LogOut,
   Languages,
   ChevronLeft,
+  Car,
+  Zap,
+  ShoppingCart,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useEffect, useState } from "react"
@@ -117,12 +120,15 @@ export function Sidebar() {
         { href: "/users", icon: Users, label: t("nav.users"), show: isAdmin },
         { href: "/quotes", icon: FileText, label: t("nav.quotes"), show: isAdmin },
         { href: "/products", icon: Package, label: t("nav.products"), show: isAdmin || isEngineer },
+        { href: "/cars", icon: Car, label: "Mașini", show: isAdmin },
       ],
     },
     {
       label: t("nav.production"),
       items: [
         { href: "/projects", icon: FolderKanban, label: t("nav.projects") },
+        { href: "/laser", icon: Zap, label: "Tăiere laser" },
+        { href: "/orders", icon: ShoppingCart, label: "Cereri comandă" },
         { href: "/production/step-definitions", icon: ListChecks, label: "Pași producție", show: isAdmin || isEngineer },
       ],
     },

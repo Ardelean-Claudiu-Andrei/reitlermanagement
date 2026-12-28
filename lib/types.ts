@@ -97,6 +97,8 @@ export interface Part {
   physicalLocation: string
   drawingLocation: string
   requiresLaserCutting: boolean
+  material?: string
+  thickness?: number | null
   weldingDrawingLocation: string
   bendingDrawingLocation: string
   cadLocation: string

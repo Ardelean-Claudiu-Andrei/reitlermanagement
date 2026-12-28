@@ -2,6 +2,7 @@
 
 import { use, useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { useAppData } from "@/lib/app-context"
 import { useLocale } from "@/lib/locale-context"
 import type { ProjectStatus, ProjectIssue, Assembly, AssemblyStep, Part, Product, Project, ActivityEntry, ProjectItem, PaginatedActivityResponse } from "@/lib/types"
@@ -67,6 +68,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 import { projectsApi, productsApi, assembliesApi, partsApi, getCurrentUser } from "@/lib/api"
+import { laserApi } from "@/lib/workshop"
 import { buildProductionCards, ownStepKey, depStepKey } from "@/lib/project-production"
 import type { ProductionCardVM, DependencyVM, UsageEntry } from "@/lib/project-production"
 import { consolidateProjectItems, getProjectItemKey, computeProjectTotal } from "@/lib/project-items"
@@ -383,6 +385,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   const [newIssueDescription, setNewIssueDescription] = useState("")
   const [exportingCards, setExportingCards] = useState(false)
   const [exportingProjectLaser, setExportingProjectLaser] = useState(false)
+  const [laserProgress, setLaserProgress] = useState<{ cut: number; qty: number } | null>(null)
   const [paidAmountInput, setPaidAmountInput] = useState<string>("")
   const [stepsCompleted, setStepsCompleted] = useState<Set<string>>(new Set())
   // Direct assembly/part items fetched on-demand so production cards don't depend
@@ -448,6 +451,26 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       setPaidAmountInput(String(project.paidAmount ?? 0))
       setStepsCompleted(new Set(project.stepsCompleted ?? []))
     }
+  }, [project?.id])
+
+  // Laser progress, plus fresh step completion: the laser page ticks laser steps server-side,
+  // so the cached project in the app context can be behind.
+  useEffect(() => {
+    if (!project?.id) return
+    laserApi
+      .get(project.id)
+      .then((l) =>
+        setLaserProgress(
+          l.items.length
+            ? { cut: l.items.reduce((a, i) => a + i.cut, 0), qty: l.items.reduce((a, i) => a + i.quantity, 0) }
+            : null
+        )
+      )
+      .catch(() => setLaserProgress(null))
+    projectsApi
+      .get(project.id)
+      .then((fresh) => setStepsCompleted(new Set(fresh.stepsCompleted ?? [])))
+      .catch(() => {})
   }, [project?.id])
 
   // Stable dependency keys — recompute when the set of direct assembly/part IDs changes.
@@ -1227,6 +1250,17 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             >
               <Zap className="mr-1 h-3 w-3" />
               {exportingProjectLaser ? t('projects.detail.generating') : t('projects.detail.laserCut')}
+            </Button>
+            <Button variant="outline" size="sm" className="border-blue-300 text-blue-700 hover:bg-blue-50" asChild>
+              <Link href={`/laser?project=${project.id}`}>
+                <Zap className="mr-1 h-3 w-3" />
+                Laser în app
+                {laserProgress && (
+                  <span className="ml-1.5 rounded bg-blue-100 px-1.5 text-xs tabular-nums dark:bg-blue-900/50">
+                    {laserProgress.cut}/{laserProgress.qty}
+                  </span>
+                )}
+              </Link>
             </Button>
             {purchaseItems.length > 0 && (
               <Button

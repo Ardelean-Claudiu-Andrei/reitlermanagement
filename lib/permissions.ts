@@ -3,9 +3,9 @@ export type AppRole = "admin" | "engineer" | "production" | "employee"
 /** Routes (path prefixes) each role may visit */
 const ACCESS: Record<AppRole, string[]> = {
   admin:      [],              // empty = unrestricted
-  engineer:   ["/dashboard", "/projects", "/products", "/materials", "/settings"],
-  production: ["/projects"],
-  employee:   ["/projects"],
+  engineer:   ["/dashboard", "/projects", "/products", "/materials", "/settings", "/laser", "/orders"],
+  production: ["/projects", "/laser", "/orders"],
+  employee:   ["/projects", "/laser", "/orders"],
 }
 
 export function canViewPrices(role: AppRole): boolean {
